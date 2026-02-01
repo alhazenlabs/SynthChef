@@ -1,0 +1,19 @@
+# Multi-stage: Download model → Copy to final image
+FROM ollama/ollama:latest AS model-downloader
+
+# Start server and pull model
+RUN nohup ollama serve > /dev/null 2>&1 & \
+    sleep 15 && \
+    ollama pull llama3.1:8b && \
+    pkill ollama || true
+
+FROM ollama/ollama:latest
+
+# Copy pre-loaded model files
+COPY --from=model-downloader /root/.ollama /root/.ollama
+
+# Expose API port
+EXPOSE 11434
+
+# Auto-start server
+ENTRYPOINT ["ollama", "serve"]
